@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createApi, fromManifest, ApiError, REGISTRY_KEY } from './api.js';
-import { DEMO_APPS } from './demo-data.js';
 import { toManifest, withName, emptyDraft } from './onboarding.js';
 
 const manifest = toManifest({ ...withName(emptyDraft(), 'Billing'), platform: 'gcp', services: [{ id: 'api', name: 'API', type: 'api', healthUrl: 'https://b.io/h', dependsOn: [] }] });
@@ -17,7 +16,7 @@ describe('fromManifest', () => {
   });
 });
 
-describe('live mode', () => {
+describe('createApi', () => {
   it('lists applications from the registry endpoint', async () => {
     const fetchImpl = vi.fn(() => json([manifest]));
     const api = createApi({ baseUrl: 'http://e', fetchImpl, storage: memory() });
@@ -90,29 +89,5 @@ describe('live mode', () => {
       ['/api/v1/blast-radius/incidents/i1', undefined], ['/api/v1/blast-radius/incidents/i1/diagnoses', undefined],
       ['/api/v1/blast-radius/incidents/i1/diagnosis', 'POST'],
     ]);
-    expect(api.mode).toBe('live');
-  });
-});
-
-describe('demo mode', () => {
-  const api = createApi({ demo: true, storage: memory(), fetchImpl: () => { throw new Error('no network in demo'); }, now: () => Date.parse('2026-12-15T10:00:00Z') });
-  it('serves sample apps plus apps onboarded in the browser', async () => {
-    await api.createApplication(manifest);
-    const r = await api.listApplications();
-    expect(r.source).toBe('demo');
-    expect(r.items.map(a => a.id)).toEqual([...DEMO_APPS.map(a => a.id), 'billing']);
-  });
-  it('serves sample incidents filtered by status', async () => {
-    expect((await api.listIncidents('ACTIVE')).map(i => i.status)).toEqual(['ACTIVE']);
-    expect(await api.listIncidents()).toHaveLength(2);
-    const [active] = await api.listIncidents('ACTIVE');
-    expect((await api.getIncident(active.id)).id).toBe(active.id);
-    await expect(api.getIncident('missing')).rejects.toThrow(/not found/);
-  });
-  it('returns a sample diagnosis and refuses to delete sample apps', async () => {
-    expect(await api.listDiagnoses('x')).toEqual([]);
-    expect((await api.runDiagnosis('x')).diagnosisId).toBe('demo-x');
-    await expect(api.removeApplication('online-store')).rejects.toThrow(/cannot be removed/);
-    expect(api.mode).toBe('demo');
   });
 });

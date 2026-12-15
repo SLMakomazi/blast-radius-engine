@@ -11,7 +11,3 @@ export function StatusBadge({ status = 'unknown', label, size = 'md' }) {
 export function Explain({ title = 'What does this mean?', children }) {
   return <details className="explain"><summary>{title}</summary><div>{children}</div></details>;
 }
-
-export function SampleTag({ children = 'Sample data' }) {
-  return <span className="sample-tag" title="These numbers are placeholders until live telemetry is connected.">{children}</span>;
-}

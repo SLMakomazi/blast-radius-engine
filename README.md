@@ -17,14 +17,10 @@ Logs, metrics, traces and direct availability probes feed sanitized telemetry an
 
 The dashboard is written for people with no technical background:
 
-- **Overview**: one sentence says what is broken, a blast map shows the failing service in the centre with affected services on rings around it, a gauge scores system health, and charts show traffic, failed requests and response time in plain words. Telemetry charts are labelled sample data until a telemetry endpoint exists.
+- **Overview**: one sentence says what is broken, a blast map shows the failing service in the centre with affected services on rings around it, and a gauge scores system health. Traffic, error and response-time charts will return when the engine has a telemetry endpoint; until then the dashboard shows no such numbers.
 - **Problems**: each incident with a severity gauge, a who-is-affected chart, the dependency map and every piece of evidence explained in plain language.
 - **Applications**: every onboarded app with live status per service, how its parts connect, and its onboarding file.
 - **Onboard an app**: a five-step wizard (about, services, connections, monitoring, review) that produces the onboarding file. See [docs/onboarding.md](docs/onboarding.md).
-
-![Overview](docs/screenshots/overview.png)
-
-Try it with sample data: `docker compose -f docker-compose.demo.yml up --build`, then open http://localhost:5173.
 
 ## How other systems connect
 

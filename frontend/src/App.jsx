@@ -15,7 +15,10 @@ const NAV = [
   { page: 'help', label: 'How to read this', icon: BookOpen },
 ];
 
-export function App({ api, pollMs = 10000, clock = () => Date.now() }) {
+// Defined once: a new function on every render would restart polling on every render, forever.
+const systemClock = () => Date.now();
+
+export function App({ api, pollMs = 10000, clock = systemClock }) {
   const route = useHashRoute();
   const [apps, setApps] = useState([]);
   const [source, setSource] = useState(null);
@@ -53,7 +56,7 @@ export function App({ api, pollMs = 10000, clock = () => Date.now() }) {
   let content;
   switch (route.page) {
     case 'overview': content = <OverviewPage apps={apps} incidents={active} now={now} onOpenIncident={openIncident} />; break;
-    case 'applications': content = <ApplicationsPage apps={apps} incidents={active} selectedId={route.id} onRemove={remove} now={now} source={source} />; break;
+    case 'applications': content = <ApplicationsPage apps={apps} incidents={active} selectedId={route.id} onRemove={remove} source={source} />; break;
     case 'onboard': content = <OnboardPage existingIds={apps.map(a => a.id)} onSubmit={onboard} />; break;
     case 'incidents': content = <IncidentsPage api={api} apps={apps} selectedId={route.id} now={now} />; break;
     case 'help': content = <HelpPage />; break;
@@ -80,7 +83,6 @@ export function App({ api, pollMs = 10000, clock = () => Date.now() }) {
       </div>
     </aside>
     <main id="main" tabIndex={-1}>
-      {api.mode === 'demo' && <div className="banner demo">You're looking at sample data. Nothing here is a real system.</div>}
       {error && <div className="banner error" role="alert"><AlertTriangle size={16} aria-hidden="true" /> {error}</div>}
       {content}
     </main>

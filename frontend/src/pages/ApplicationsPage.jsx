@@ -7,7 +7,7 @@ import { serviceStatuses, worstStatus, STATUS } from '../lib/health.js';
 import { PLATFORMS, SERVICE_TYPES, TELEMETRY_METHODS, toYaml } from '../lib/onboarding.js';
 import { hrefFor } from '../lib/router.js';
 
-export function ApplicationsPage({ apps, incidents, selectedId, onRemove, now = Date.now(), source }) {
+export function ApplicationsPage({ apps, incidents, selectedId, onRemove, source }) {
   const [query, setQuery] = useState('');
   if (selectedId) {
     const app = apps.find(a => a.id === selectedId);
@@ -26,7 +26,7 @@ export function ApplicationsPage({ apps, incidents, selectedId, onRemove, now = 
     <label className="search"><Search size={16} aria-hidden="true" /><input aria-label="Search applications" placeholder="Search by app, service or team" value={query} onChange={e => setQuery(e.target.value)} /></label>
     {!apps.length ? <div className="empty-state"><p>No applications yet.</p><a className="btn btn-primary" href={hrefFor('onboard')}>Onboard your first application</a></div>
       : !visible.length ? <div className="empty-state"><p>No application matches “{query}”.</p></div>
-        : <div className="app-grid">{visible.map(app => <AppTile key={app.id} app={app} statuses={serviceStatuses(app, incidents)} now={Math.floor(now / 60000) * 60000} />)}</div>}
+        : <div className="app-grid">{visible.map(app => <AppTile key={app.id} app={app} statuses={serviceStatuses(app, incidents)} />)}</div>}
   </div>;
 }
 
@@ -34,7 +34,6 @@ function ApplicationDetail({ app, incidents, onRemove }) {
   const statuses = serviceStatuses(app, incidents);
   const worst = worstStatus(statuses);
   const [confirm, setConfirm] = useState(false);
-  const removable = app.source === 'browser' || app.source === 'server';
   const platform = PLATFORMS.find(p => p.id === app.platform);
   const typeLabel = id => SERVICE_TYPES.find(t => t.id === id)?.label || id;
   const manifest = { apiVersion: 'blast-radius/v1', kind: 'Application', metadata: { id: app.id, name: app.name, environment: app.environment, ...(app.team ? { team: app.team } : {}) }, hosting: { platform: app.platform, ...(app.region ? { region: app.region } : {}) }, telemetry: app.telemetry, services: app.services.map(s => ({ id: s.id, name: s.name, type: s.type, ...(s.healthUrl ? { healthUrl: s.healthUrl } : {}), dependsOn: s.dependsOn })) };
@@ -69,11 +68,11 @@ function ApplicationDetail({ app, incidents, onRemove }) {
         <CopyBlock text={`# Onboarding file for ${app.name}${toYaml(manifest)}\n`} label="Copy file" downloadName={`${app.id}-${app.environment}.yaml`} /></section>
     </div>
 
-    {removable && <section className="danger-zone">
+    <section className="danger-zone">
       {!confirm ? <button className="btn btn-ghost danger" onClick={() => setConfirm(true)}><Trash2 size={16} /> Stop watching this application</button>
         : <div className="confirm"><p>Stop watching {app.name}? Its history stays, but no new problems will be detected.</p>
           <button className="btn btn-danger" onClick={() => onRemove(app.id)}>Yes, stop watching</button>
           <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Keep watching</button></div>}
-    </section>}
+    </section>
   </div>;
 }

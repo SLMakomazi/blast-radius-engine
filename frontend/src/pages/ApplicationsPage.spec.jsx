@@ -38,10 +38,6 @@ describe('ApplicationsPage detail', () => {
     expect(screen.getByText(/# Onboarding file for Online Store/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Dependency preview: Storefront website needs Checkout/ })).toBeInTheDocument();
   });
-  it('does not offer removal for sample apps', () => {
-    render(<ApplicationsPage apps={apps.map(a => ({ ...a, source: 'demo' }))} incidents={[]} selectedId="warehouse" />);
-    expect(screen.queryByRole('button', { name: /Stop watching/ })).not.toBeInTheDocument();
-  });
   it('asks before removing an app', async () => {
     const user = userEvent.setup();
     const onRemove = vi.fn();

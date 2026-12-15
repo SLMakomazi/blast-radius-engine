@@ -73,7 +73,6 @@ button, input, select { font: inherit; color: inherit; }
 .live-dot.stale { background: var(--risk); box-shadow: 0 0 0 4px rgba(201,139,0,.2); }
 main { min-width: 0; outline: none; }
 .banner { padding: 10px 28px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
-.banner.demo { background: var(--brand-soft); color: #0a5d60; }
 .banner.error { background: var(--risk-soft); color: #7a5300; }
 .page { padding: 28px 32px 56px; max-width: 1360px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; }
 .page-head p { max-width: 64ch; }
@@ -107,7 +106,6 @@ main { min-width: 0; outline: none; }
 .status-badge.size-sm { font-size: .8rem; padding: 3px 10px 3px 8px; }
 .status-badge.size-lg { font-size: 1.05rem; padding: 9px 18px 9px 14px; }
 .status-badge.size-lg i { width: 12px; height: 12px; }
-.sample-tag { font-size: .82rem; font-weight: 700; color: #7a5300; background: var(--risk-soft); border: 1px dashed var(--risk); padding: 4px 10px; border-radius: 999px; }
 .explain { margin-top: 14px; }
 .explain summary { cursor: pointer; color: var(--brand); font-weight: 700; }
 .explain > div { padding-top: 8px; color: var(--slate); max-width: 62ch; }

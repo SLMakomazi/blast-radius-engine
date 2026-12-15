@@ -1,5 +1,4 @@
-// One place for every network call. Demo mode and a browser-only registry keep the UI usable before the backend grows.
-import { DEMO_APPS, DEMO_DIAGNOSIS, demoIncidents } from './demo-data.js';
+// One place for every network call. A browser-only registry keeps onboarding usable until the backend has one.
 
 export const REGISTRY_KEY = 'blast-radius.applications.v1';
 
@@ -29,7 +28,7 @@ function memoryStorage() {
 }
 
 export function createApi({
-  baseUrl = '', demo = false, fetchImpl = (...args) => globalThis.fetch(...args),
+  baseUrl = '', fetchImpl = (...args) => globalThis.fetch(...args),
   storage = globalThis.localStorage ?? memoryStorage(), now = () => Date.now(),
 } = {}) {
   const readLocal = () => {
@@ -46,7 +45,6 @@ export function createApi({
   const missing = e => e instanceof ApiError ? [404, 405, 501].includes(e.status) : true;
 
   async function listApplications() {
-    if (demo) return { items: [...DEMO_APPS.map(a => ({ ...a, source: 'demo' })), ...readLocal()], source: 'demo' };
     try {
       const data = await request('/api/v1/applications');
       return { items: data.map(m => (m.metadata ? fromManifest(m, { source: 'server' }) : { ...m, source: 'server' })), source: 'server' };
@@ -62,7 +60,6 @@ export function createApi({
       writeLocal([...readLocal().filter(a => a.id !== app.id), app]);
       return { app, savedTo: 'browser' };
     };
-    if (demo) return saveLocally();
     try {
       const saved = await request('/api/v1/applications', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(manifest),
@@ -77,38 +74,28 @@ export function createApi({
   async function removeApplication(id) {
     const local = readLocal();
     if (local.some(a => a.id === id)) { writeLocal(local.filter(a => a.id !== id)); return; }
-    if (demo) throw new ApiError('Sample applications cannot be removed.', 400);
     await request(`/api/v1/applications/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
   async function listIncidents(status) {
-    if (demo) return demoIncidents(now()).filter(i => !status || i.status === status);
     return request(`/api/v1/blast-radius/incidents${status ? `?status=${status}` : ''}`);
   }
 
   async function getIncident(id) {
-    if (demo) {
-      const found = demoIncidents(now()).find(i => i.id === id);
-      if (!found) throw new ApiError('Incident not found', 404);
-      return found;
-    }
     return request(`/api/v1/blast-radius/incidents/${id}`);
   }
 
   async function listDiagnoses(id) {
-    if (demo) return [];
     return request(`/api/v1/blast-radius/incidents/${id}/diagnoses`);
   }
 
   async function runDiagnosis(id) {
-    if (demo) return { ...DEMO_DIAGNOSIS, diagnosisId: `demo-${id}` };
     return request(`/api/v1/blast-radius/incidents/${id}/diagnosis`, { method: 'POST' });
   }
 
-  return { mode: demo ? 'demo' : 'live', listApplications, createApplication, removeApplication, listIncidents, getIncident, listDiagnoses, runDiagnosis };
+  return { listApplications, createApplication, removeApplication, listIncidents, getIncident, listDiagnoses, runDiagnosis };
 }
 
 export const api = createApi({
   baseUrl: import.meta.env?.VITE_API_BASE_URL ?? '',
-  demo: import.meta.env?.VITE_DEMO_MODE === 'true',
 });
