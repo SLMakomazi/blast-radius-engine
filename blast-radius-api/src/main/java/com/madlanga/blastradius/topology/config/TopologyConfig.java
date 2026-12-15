@@ -1,5 +1,6 @@
 package com.madlanga.blastradius.topology.config;
 
+import com.madlanga.blastradius.registry.service.ApplicationRegistry;
 import com.madlanga.blastradius.topology.repository.JdbcTopologyRepository;
 import com.madlanga.blastradius.telemetry.provider.tempo.TempoTraceAdapter;
 import com.madlanga.blastradius.topology.service.TopologyService;
@@ -40,10 +41,12 @@ public class TopologyConfig {
     @Bean
     @org.springframework.context.annotation.Primary
     com.madlanga.blastradius.topology.provider.DependencyTopologyProvider monitoringTopology(
-            TopologyService retained, ConfiguredTopology configured,
+            TopologyService retained, ConfiguredTopology configured, ApplicationRegistry registry,
             @Value("${blast-radius.topology.application-id}") String applicationId,
             @Value("${blast-radius.topology.environment:local}") String environment) {
         return (app, env) -> {
+            var onboarded = registry.find(app, env);
+            if (onboarded.isPresent()) return ApplicationRegistry.topologyOf(onboarded.get());
             if (!applicationId.equals(app) || !environment.equals(env))
                 throw new IllegalArgumentException("Application/environment is not configured for this monitoring profile");
             return configured.getComponents().isEmpty() ? retained.getTopology(app, env) : configured.build(app, env);

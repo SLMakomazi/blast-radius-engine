@@ -15,7 +15,7 @@ class ArchitectureBoundaryTest {
     private static final Path ROOT = Path.of("src/main/java/com/madlanga/blastradius");
     private static final String BASE = "com.madlanga.blastradius";
     private static final Set<String> CAPABILITIES =
-            Set.of("incident", "topology", "telemetry", "diagnosis", "lifecycle", "shared");
+            Set.of("incident", "topology", "telemetry", "diagnosis", "lifecycle", "registry", "shared");
     private static final Pattern PACKAGE = Pattern.compile("(?m)^package ([\\w.]+);");
     private static final Pattern IMPORT = Pattern.compile("(?m)^import (?:static )?([\\w.*]+);");
 

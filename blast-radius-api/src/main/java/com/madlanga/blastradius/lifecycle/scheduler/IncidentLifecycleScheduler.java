@@ -6,14 +6,17 @@ import com.madlanga.blastradius.incident.model.IncidentAnalysis;
 import com.madlanga.blastradius.incident.model.EvidenceSignal;
 import com.madlanga.blastradius.incident.model.PersistedIncident;
 import com.madlanga.blastradius.incident.repository.IncidentRepository;
+import com.madlanga.blastradius.registry.service.ApplicationRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -38,13 +41,17 @@ public class IncidentLifecycleScheduler {
     private final IncidentAnalysisService analysisService;
     private final IncidentLifecycleService lifecycleService;
     private final IncidentRepository repository;
-    private final String applicationId;
-    private final String environment;
+    /** The application in the server settings, always evaluated, followed by every onboarded one. */
+    private final Scope configured;
+    private final Supplier<List<Scope>> onboarded;
     private final Duration lookback;
     private final int healthyWindowsRequired;
     private final Map<UUID, Integer> healthyWindows = new ConcurrentHashMap<>();
     private final Map<UUID, Instant> lastHealthyProbeAt = new ConcurrentHashMap<>();
 
+    private record Scope(String applicationId, String environment) {}
+
+    @Autowired
     public IncidentLifecycleScheduler(
             IncidentAnalysisService analysisService,
             IncidentLifecycleService lifecycleService,
@@ -52,12 +59,27 @@ public class IncidentLifecycleScheduler {
             @Value("${blast-radius.lifecycle.application-id}") String applicationId,
             @Value("${blast-radius.lifecycle.environment:local}") String environment,
             @Value("${blast-radius.lifecycle.recovery-lookback:20s}") Duration lookback,
-            @Value("${blast-radius.lifecycle.healthy-windows-required:3}") int healthyWindowsRequired) {
+            @Value("${blast-radius.lifecycle.healthy-windows-required:3}") int healthyWindowsRequired,
+            ApplicationRegistry registry) {
+        this(analysisService, lifecycleService, repository, new Scope(applicationId, environment), lookback,
+                healthyWindowsRequired, () -> registry.list().stream().map(a -> new Scope(a.id(), a.environment())).toList());
+    }
+
+    IncidentLifecycleScheduler(IncidentAnalysisService analysisService, IncidentLifecycleService lifecycleService,
+            IncidentRepository repository, String applicationId, String environment, Duration lookback,
+            int healthyWindowsRequired) {
+        this(analysisService, lifecycleService, repository, new Scope(applicationId, environment), lookback,
+                healthyWindowsRequired, List::of);
+    }
+
+    private IncidentLifecycleScheduler(IncidentAnalysisService analysisService, IncidentLifecycleService lifecycleService,
+            IncidentRepository repository, Scope configured, Duration lookback, int healthyWindowsRequired,
+            Supplier<List<Scope>> onboarded) {
         this.analysisService = analysisService;
         this.lifecycleService = lifecycleService;
         this.repository = repository;
-        this.applicationId = applicationId;
-        this.environment = environment;
+        this.configured = configured;
+        this.onboarded = onboarded;
         this.lookback = lookback;
         this.healthyWindowsRequired = Math.max(2, healthyWindowsRequired);
     }
@@ -66,18 +88,35 @@ public class IncidentLifecycleScheduler {
             fixedDelayString = "${blast-radius.lifecycle.evaluation-interval:10s}",
             initialDelayString = "${blast-radius.lifecycle.initial-delay:10s}")
     public void evaluateLifecycle() {
+        evaluate(configured);
+        List<Scope> scopes;
+        try { scopes = onboarded.get(); }
+        catch (RuntimeException e) {
+            log.warn("Onboarded applications could not be loaded ({})", e.getClass().getSimpleName());
+            return;
+        }
+        for (Scope scope : scopes) {
+            // One application's failure must not stop the others from being evaluated.
+            try { evaluate(scope); }
+            catch (RuntimeException e) {
+                log.warn("Evaluation of {} failed ({})", scope.applicationId(), e.getClass().getSimpleName());
+            }
+        }
+    }
+
+    private void evaluate(Scope scope) {
         Instant to = Instant.now();
         Instant from = to.minus(lookback);
 
-        String detectedOrigin = detectAndPersist(from, to);
+        String detectedOrigin = detectAndPersist(scope, from, to);
 
-        List<PersistedIncident> activeIncidents = repository.findActive(applicationId, environment);
+        List<PersistedIncident> activeIncidents = repository.findActive(scope.applicationId(), scope.environment());
         for (PersistedIncident incident : activeIncidents) {
             if (incident.originComponent().equals(detectedOrigin)) {
                 resetHealthyWindows(incident.id());
                 continue;
             }
-            evaluateRecovery(incident, from, to);
+            evaluateRecovery(scope, incident, from, to);
         }
     }
 
@@ -85,10 +124,10 @@ public class IncidentLifecycleScheduler {
      * Proactively analyzes telemetry with no origin hint. This is the detector:
      * a user/API request is not required to create an incident.
      */
-    private String detectAndPersist(Instant from, Instant to) {
+    private String detectAndPersist(Scope scope, Instant from, Instant to) {
         try {
             IncidentAnalysis analysis = analysisService.analyze(
-                    applicationId, environment, from, to, null);
+                    scope.applicationId(), scope.environment(), from, to, null);
 
             lifecycleService.persistLifecycle(analysis).ifPresent(incident ->
                     log.info(
@@ -127,10 +166,10 @@ public class IncidentLifecycleScheduler {
      * Recovery is intentionally stricter than detection. Absence of origin
      * evidence counts as healthy only when all telemetry families are available.
      */
-    private void evaluateRecovery(PersistedIncident incident, Instant from, Instant to) {
+    private void evaluateRecovery(Scope scope, PersistedIncident incident, Instant from, Instant to) {
         try {
             IncidentAnalysis analysis = analysisService.analyze(
-                    applicationId, environment, from, to, incident.originComponent());
+                    scope.applicationId(), scope.environment(), from, to, incident.originComponent());
 
             var collected = lifecycleService.persistLifecycle(analysis);
 

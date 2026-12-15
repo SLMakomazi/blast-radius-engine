@@ -40,4 +40,4 @@ npm --prefix frontend run test:coverage
 
 The frontend Docker build runs the full test suite before building, so a failing test stops the image.
 
-See [docs/onboarding.md](docs/onboarding.md) for the onboarding file format and the registry API the dashboard expects.
+See [docs/onboarding.md](docs/onboarding.md) for the onboarding file format how health addresses are checked, and the registry API.

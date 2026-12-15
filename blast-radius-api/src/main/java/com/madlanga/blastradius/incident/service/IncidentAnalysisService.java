@@ -39,6 +39,11 @@ public class IncidentAnalysisService {
         Map<String,TheoreticalImpact> theoreticalById = new LinkedHashMap<>();
         theoretical.getImpacts().forEach(i -> theoreticalById.put(i.getComponent().getId(), i));
 
+        // An onboarded service that just answered its own health check is at risk, not unknown.
+        Set<String> checkedUp = new HashSet<>();
+        telemetry.getHealth().stream().filter(h -> h.isHealthy() && HealthEvidence.SERVICE_AVAILABILITY.equals(h.getEndpoint()))
+                .forEach(h -> checkedUp.add(h.getService()));
+
         List<ComponentImpact> impacts = new ArrayList<>();
         impacts.add(new ComponentImpact(origin.component(), ComponentImpact.State.ORIGIN, 0,
                 List.of(origin.component()), origin.evidence()));
@@ -46,7 +51,7 @@ public class IncidentAnalysisService {
         for (TheoreticalImpact impact : theoretical.getImpacts()) {
             List<EvidenceSignal> componentSignals = signals.getOrDefault(impact.getComponent().getId(), List.of());
             ComponentImpact.State state = componentSignals.stream().noneMatch(e -> e.kind() != EvidenceSignal.Kind.POTENTIAL)
-                    ? (telemetry.isFullyCovered() ? ComponentImpact.State.THEORETICAL_ONLY : ComponentImpact.State.UNKNOWN)
+                    ? (telemetry.isFullyCovered() || checkedUp.contains(impact.getComponent().getId()) ? ComponentImpact.State.THEORETICAL_ONLY : ComponentImpact.State.UNKNOWN)
                     : ComponentImpact.State.OBSERVED;
             impacts.add(new ComponentImpact(impact.getComponent().getId(), state, impact.getDistance(),
                     impact.getPath(), componentSignals));
@@ -59,7 +64,7 @@ public class IncidentAnalysisService {
                         List.of(), e.getValue())));
 
         List<EvidenceSignal> observations = new ArrayList<>(signals.values().stream().flatMap(Collection::stream).toList());
-        telemetry.getHealth().stream().filter(h -> h.isHealthy() && (h.getEndpoint().endsWith("/liveness") || h.getEndpoint().equals("database/availability")))
+        telemetry.getHealth().stream().filter(h -> h.isHealthy() && (h.getEndpoint().endsWith("/liveness") || isAvailabilityCheck(h.getEndpoint())))
                 .forEach(h -> observations.add(new EvidenceSignal(h.getTimestamp(), h.getService(), "HEALTH", "availability check UP", h.getId())
                         .withSource(h.getProvenance(), EvidenceSignal.Kind.AVAILABILITY_AVAILABLE)));
         List<EvidenceSignal> timeline = observations.stream()
@@ -125,7 +130,7 @@ public class IncidentAnalysisService {
             if (health.isDegraded()) {
                 String endpoint = health.getEndpoint() == null ? "" : health.getEndpoint().toLowerCase(Locale.ROOT);
                 String signal;
-                if (endpoint.equals("database/availability")) {
+                if (isAvailabilityCheck(endpoint)) {
                     signal = "availability health " + health.getState();
                 } else if (endpoint.endsWith("/liveness")) {
                     signal = health.getState() == HealthState.UNKNOWN && health.getHttpStatus() == null
@@ -139,7 +144,7 @@ public class IncidentAnalysisService {
                 add(result, health.getService(),
                         new EvidenceSignal(health.getTimestamp(), health.getService(), "HEALTH",
                                 signal, health.getId()).withSource(health.getProvenance(),
-                                (endpoint.equals("database/availability") || endpoint.endsWith("/liveness"))
+                                (isAvailabilityCheck(endpoint) || endpoint.endsWith("/liveness"))
                                 && (health.getState() == HealthState.DOWN || (endpoint.endsWith("/liveness") && health.getState() == HealthState.UNKNOWN && health.getHttpStatus() == null))
                                 ? EvidenceSignal.Kind.AVAILABILITY_UNAVAILABLE : EvidenceSignal.Kind.SYMPTOM));
             }
@@ -345,6 +350,9 @@ public class IncidentAnalysisService {
     private boolean hasIndependentFailureSignal(Map<String,List<EvidenceSignal>> result, String service) {
         return result.getOrDefault(service,List.of()).stream()
                 .anyMatch(signal -> !"METRIC".equals(signal.family()));
+    }
+    private static boolean isAvailabilityCheck(String endpoint) {
+        return HealthEvidence.DATABASE_AVAILABILITY.equals(endpoint) || HealthEvidence.SERVICE_AVAILABILITY.equals(endpoint);
     }
     private boolean hasText(String value) { return value!=null&&!value.isBlank(); }
 }

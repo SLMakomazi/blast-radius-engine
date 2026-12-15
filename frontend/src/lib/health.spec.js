@@ -32,10 +32,35 @@ describe('serviceStatuses', () => {
   });
 });
 
+describe('health checks', () => {
+  const check = (serviceId, state) => ({ serviceId, state, checkedAt: '2026-12-15T10:00:00Z', message: 'm' });
+  const app = { id: 'a', name: 'A', environment: 'development', services: [
+    { id: 'web', healthUrl: 'https://a.io/', dependsOn: [] }, { id: 'api', healthUrl: 'https://a.io/h', dependsOn: [] }, { id: 'db', healthUrl: '', dependsOn: [] }] };
+
+  it('never shows green without a successful check', () => {
+    expect(serviceStatuses(app)).toEqual({ web: 'unknown', api: 'unknown', db: 'unwatched' });
+    expect(healthScore([app], [])).toBeNull();
+    expect(headline([app], []).title).toBe('No health results yet.');
+  });
+  it('follows the latest checks', () => {
+    const checked = { ...app, checks: [check('web', 'UP'), check('api', 'DOWN')] };
+    expect(serviceStatuses(checked)).toEqual({ web: 'ok', api: 'down', db: 'unwatched' });
+    expect(healthScore([checked], [])).toBe(50);
+    expect(headline([checked], [])).toMatchObject({ tone: 'down', title: '1 service is not responding.' });
+  });
+  it('does not say all clear while a service cannot be checked', () => {
+    const partly = { ...app, checks: [check('web', 'UP'), check('api', 'UNKNOWN')] };
+    expect(headline([partly], [])).toMatchObject({ tone: 'unknown', title: 'No problems found, but some services could not be checked.' });
+    expect(headline([{ ...app, checks: [check('web', 'UP'), check('api', 'UP')] }], []).tone).toBe('ok');
+  });
+});
+
 describe('scores', () => {
   it('worstStatus picks the most serious', () => {
     expect(worstStatus({ a: 'ok', b: 'risk', c: 'down' })).toBe('down');
-    expect(worstStatus({})).toBe('ok');
+    expect(worstStatus({ a: 'ok', b: 'unwatched' })).toBe('ok');
+    expect(worstStatus({ a: 'unwatched' })).toBe('unwatched');
+    expect(worstStatus({})).toBe('unknown');
   });
   it('healthScore is the share of services with no reported problem', () => {
     expect(healthScore(apps, incidents())).toBe(69); // 9 of 13
@@ -44,7 +69,7 @@ describe('scores', () => {
   });
   it('countByStatus adds up to every service', () => {
     const c = countByStatus(apps, incidents());
-    expect(c).toEqual({ ok: 9, risk: 1, affected: 2, down: 1, unknown: 0 });
+    expect(c).toEqual({ ok: 9, risk: 1, affected: 2, down: 1, unknown: 0, unwatched: 0 });
   });
   it('has no mood without data', () => expect(scoreMood(null)).toEqual({ tone: 'unknown', word: 'No data yet' }));
   it.each([[100, 'ok'], [95, 'ok'], [80, 'risk'], [40, 'down']])('scoreMood(%i) → %s', (s, tone) => expect(scoreMood(s).tone).toBe(tone));

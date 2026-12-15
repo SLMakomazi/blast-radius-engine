@@ -192,6 +192,20 @@ export function toManifest(draft) {
   };
 }
 
+/** The onboarding file for an app already in the dashboard's flat shape. */
+export function manifestOf(app) {
+  return {
+    apiVersion: 'blast-radius/v1', kind: 'Application',
+    metadata: {
+      id: app.id, name: app.name, environment: app.environment,
+      ...(app.team ? { team: app.team } : {}), ...(app.description ? { description: app.description } : {}),
+    },
+    hosting: { platform: app.platform, ...(app.region ? { region: app.region } : {}) },
+    telemetry: { method: app.telemetry?.method || 'health-only' },
+    services: app.services.map(s => ({ id: s.id, name: s.name, type: s.type, ...(s.healthUrl ? { healthUrl: s.healthUrl } : {}), dependsOn: s.dependsOn })),
+  };
+}
+
 function yamlScalar(value) {
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   const s = String(value);

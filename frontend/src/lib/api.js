@@ -1,4 +1,5 @@
-// One place for every network call. A browser-only registry keeps onboarding usable until the backend has one.
+// One place for every network call. Apps onboarded while the engine is away wait in the browser, then move to it.
+import { manifestOf } from './onboarding.js';
 
 export const REGISTRY_KEY = 'blast-radius.applications.v1';
 
@@ -17,6 +18,7 @@ export function fromManifest(manifest, extra = {}) {
     platform: manifest.hosting?.platform || 'other',
     region: manifest.hosting?.region || '',
     telemetry: manifest.telemetry || { method: 'health-only' },
+    checks: manifest.checks || [],
     services: (manifest.services || []).map(s => ({ ...s, healthUrl: s.healthUrl || '', dependsOn: s.dependsOn || [] })),
     ...extra,
   };
@@ -39,15 +41,41 @@ export function createApi({
 
   async function request(path, init) {
     const res = await fetchImpl(`${baseUrl}${path}`, init);
-    if (!res.ok) throw new ApiError(`The engine answered with HTTP ${res.status} for ${path}`, res.status);
+    if (!res.ok) {
+      // A refusal (4xx) comes with a sentence written for people; show that instead of a status code.
+      const reason = res.status >= 400 && res.status < 500 ? await res.json().then(b => b?.code && b.message, () => null) : null;
+      throw new ApiError(reason || `The engine answered with HTTP ${res.status} for ${path}`, res.status);
+    }
     return res.status === 204 ? null : res.json();
   }
   const missing = e => e instanceof ApiError ? [404, 405, 501].includes(e.status) : true;
 
+  /** Sends apps saved in this browser to the engine. Anything it refuses stays here, so nothing is lost. */
+  async function moveLocalToServer(serverApps) {
+    const onServer = new Set(serverApps.map(a => a.id));
+    let moved = false;
+    for (const app of readLocal()) {
+      if (!onServer.has(app.id)) {
+        try {
+          await request('/api/v1/applications', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(manifestOf(app)),
+          });
+          moved = true;
+        } catch { continue; }
+      }
+      writeLocal(readLocal().filter(a => a.id !== app.id));
+    }
+    return moved;
+  }
+
   async function listApplications() {
     try {
-      const data = await request('/api/v1/applications');
-      return { items: data.map(m => (m.metadata ? fromManifest(m, { source: 'server' }) : { ...m, source: 'server' })), source: 'server' };
+      const read = async () => (await request('/api/v1/applications'))
+        .map(m => (m.metadata ? fromManifest(m, { source: 'server' }) : { ...m, source: 'server' }));
+      let items = await read();
+      if (await moveLocalToServer(items)) items = await read();
+      const known = new Set(items.map(a => a.id));
+      return { items: [...items, ...readLocal().filter(a => !known.has(a.id))], source: 'server' };
     } catch (e) {
       if (!missing(e)) throw e;
       return { items: readLocal(), source: 'browser' };

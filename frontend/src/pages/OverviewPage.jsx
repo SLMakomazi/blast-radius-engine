@@ -37,7 +37,7 @@ export function OverviewPage({ apps, incidents, now = Date.now(), onOpenIncident
 
     <section className="vitals" aria-label="System vitals">
       <article className="card vital-gauge">
-        <Gauge value={score ?? 0} tone={mood.tone} label={`System health: ${mood.word}`} caption={score === null ? 'Onboard an application to see its health' : `${counts.ok} of ${totalServices} services have no reported problems`} />
+        <Gauge value={score ?? 0} tone={mood.tone} label={`System health: ${mood.word}`} caption={!apps.length ? 'Onboard an application to see its health' : score === null ? 'Waiting for the first successful health check' : `${counts.ok} of ${totalServices} services have no reported problems`} />
       </article>
       <article className="card vital-donut">
         <h2>Services right now</h2>
@@ -47,12 +47,13 @@ export function OverviewPage({ apps, incidents, now = Date.now(), onOpenIncident
           { key: 'affected', label: 'Having problems', value: counts.affected, tone: 'affected' },
           { key: 'down', label: 'Not responding', value: counts.down, tone: 'down' },
           { key: 'unknown', label: 'Not enough data', value: counts.unknown, tone: 'unknown' },
+          { key: 'unwatched', label: 'Not checked', value: counts.unwatched, tone: 'unknown' },
         ]} />
       </article>
       <article className="card vital-numbers">
         <h2>Problems open now</h2>
         <p className={`big-number ${active.length ? 't-down' : 't-ok'}`}>{active.length}</p>
-        <p className="muted">{active.length ? `Oldest started ${timeAgo([...active].sort((a, b) => a.startedAt.localeCompare(b.startedAt))[0].startedAt, now)}` : 'Nothing is broken right now'}</p>
+        <p className="muted">{active.length ? `Oldest started ${timeAgo([...active].sort((a, b) => a.startedAt.localeCompare(b.startedAt))[0].startedAt, now)}` : counts.down ? 'A service just stopped responding' : counts.ok ? 'Nothing is broken right now' : 'No problems reported'}</p>
         <a className="text-link" href={hrefFor('incidents')}>All problems and history</a>
       </article>
     </section>
@@ -64,7 +65,7 @@ export function OverviewPage({ apps, incidents, now = Date.now(), onOpenIncident
       </div>
       {!apps.length ? <div className="empty-state"><GaugeIcon /><p>No applications yet. Onboard one to start watching it.</p></div> :
         <div className="app-strip">{[...apps].map(app => ({ app, statuses: serviceStatuses(app, incidents) }))
-          .sort((a, b) => ['down', 'affected', 'risk', 'unknown', 'ok'].indexOf(worstStatus(a.statuses)) - ['down', 'affected', 'risk', 'unknown', 'ok'].indexOf(worstStatus(b.statuses)))
+          .sort((a, b) => ['down', 'affected', 'risk', 'unknown', 'ok', 'unwatched'].indexOf(worstStatus(a.statuses)) - ['down', 'affected', 'risk', 'unknown', 'ok', 'unwatched'].indexOf(worstStatus(b.statuses)))
           .map(({ app, statuses }) => <AppTile key={app.id} app={app} statuses={statuses} />)}</div>}
     </section>
 
@@ -81,10 +82,16 @@ export function OverviewPage({ apps, incidents, now = Date.now(), onOpenIncident
 export function AppTile({ app, statuses }) {
   const worst = worstStatus(statuses);
   const platform = PLATFORMS.find(p => p.id === app.platform);
-  const broken = Object.values(statuses).filter(s => s !== 'ok').length;
+  const all = Object.values(statuses);
+  const broken = all.filter(s => ['down', 'affected', 'risk'].includes(s)).length;
+  const unsure = all.filter(s => s === 'unknown').length;
+  const fine = all.filter(s => s === 'ok').length;
+  const summary = broken ? `${broken} of ${app.services.length} services need attention`
+    : unsure ? `${unsure} of ${app.services.length} services could not be checked`
+      : fine === app.services.length ? `All ${fine} services fine` : `${fine} of ${app.services.length} services checked, all fine`;
   return <a className={`app-tile tone-${worst}`} href={hrefFor('applications', app.id)}>
     <div className="app-tile-top"><strong>{app.name}</strong><StatusBadge status={worst} size="sm" /></div>
     <p className="muted">{platform?.short || 'Other'} · {app.environment}</p>
-    <p className="app-tile-foot">{broken ? `${broken} of ${app.services.length} services need attention` : `All ${app.services.length} services fine`}</p>
+    <p className="app-tile-foot">{summary}</p>
   </a>;
 }

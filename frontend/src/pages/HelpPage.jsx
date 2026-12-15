@@ -17,7 +17,7 @@ export function HelpPage() {
     <header className="page-head"><h1>How to read this dashboard</h1><p className="muted">No technical background needed.</p></header>
     <section className="card">
       <h2>What the colours mean</h2>
-      <ul className="legend-list">{['down', 'affected', 'risk', 'unknown', 'ok'].map(k => <li key={k}><StatusBadge status={k} /><span>{STATUS[k].meaning}</span></li>)}</ul>
+      <ul className="legend-list">{['down', 'affected', 'risk', 'unknown', 'unwatched', 'ok'].map(k => <li key={k}><StatusBadge status={k} /><span>{STATUS[k].meaning}</span></li>)}</ul>
     </section>
     <section className="card">
       <h2>Words you will see</h2>

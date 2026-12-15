@@ -12,6 +12,21 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 class IncidentLifecycleSchedulerTest {
+    @Test void evaluatesTheConfiguredAppAndEveryOnboardedOneEvenWhenOneFails() {
+        var engine = mock(IncidentAnalysisService.class);
+        var repository = mock(IncidentRepository.class);
+        var registry = mock(com.madlanga.blastradius.registry.service.ApplicationRegistry.class);
+        var service = com.madlanga.blastradius.registry.Manifests.service("a", "external", null);
+        when(registry.list()).thenReturn(List.of(com.madlanga.blastradius.registry.Manifests.app("first", service),
+                com.madlanga.blastradius.registry.Manifests.app("second", service)));
+        when(engine.analyze(any(),any(),any(),any(),isNull())).thenThrow(new IllegalStateException("No failure evidence found"));
+        when(repository.findActive("first","development")).thenThrow(new IllegalStateException("database blip"));
+        new IncidentLifecycleScheduler(engine,mock(IncidentLifecycleService.class),repository,"ledger","test",
+                Duration.ofSeconds(20),3,registry).evaluateLifecycle();
+        verify(engine).analyze(eq("ledger"),eq("test"),any(),any(),isNull());
+        verify(engine).analyze(eq("first"),eq("development"),any(),any(),isNull());
+        verify(engine).analyze(eq("second"),eq("development"),any(),any(),isNull());
+    }
     @Test void resolvesOnlyAfterConsecutivePositiveAvailabilityChecksAndCollectsRecoveryEvidence() {
         var engine = mock(IncidentAnalysisService.class);
         var lifecycle = mock(IncidentLifecycleService.class);

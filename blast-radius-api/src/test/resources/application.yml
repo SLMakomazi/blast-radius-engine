@@ -25,6 +25,8 @@ spring:
 blast-radius:
   lifecycle:
     auto-recovery-enabled: false
+  registry:
+    checks-enabled: false
   topology:
     application-id: document-platform
     refresh-enabled: false

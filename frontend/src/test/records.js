@@ -2,7 +2,7 @@
 
 const minutesAgo = (now, m) => new Date(now - m * 60000).toISOString();
 
-export const testApps = [
+const apps = [
   {
     id: 'online-store', name: 'Online Store', environment: 'production', team: 'Commerce',
     description: 'The shop customers buy from.', platform: 'aws', region: 'af-south-1', telemetry: { method: 'opentelemetry' },
@@ -35,6 +35,12 @@ export const testApps = [
     ],
   },
 ];
+
+/** Every service has just answered its health check, so any problem shown comes from an incident. */
+export const testApps = apps.map(app => ({
+  ...app,
+  checks: app.services.map(s => ({ serviceId: s.id, state: 'UP', checkedAt: '2026-12-15T10:00:00Z', latencyMs: 20, httpStatus: 200, message: 'It is answering.' })),
+}));
 
 function signal(now, m, component, family, text, kind = 'SYMPTOM') {
   return { timestamp: minutesAgo(now, m), component, family, signal: text, evidenceId: `${family.toLowerCase()}-${component}-${m}`, kind, provider: 'test' };

@@ -51,6 +51,12 @@ describe('OverviewPage when calm or empty', () => {
     expect(screen.getByText('Nothing is broken right now')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'See what happened' })).not.toBeInTheDocument();
   });
+  it('does not claim all clear before the first health check', () => {
+    render(<OverviewPage apps={apps.map(a => ({ ...a, checks: [] }))} incidents={[]} now={NOW} onOpenIncident={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'No health results yet.' })).toBeInTheDocument();
+    expect(screen.queryByText(/all clear|services fine/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /System health: No data yet/ })).toBeInTheDocument();
+  });
   it('invites the first onboarding when nothing is watched', () => {
     render(<OverviewPage apps={[]} incidents={[]} now={NOW} onOpenIncident={vi.fn()} />);
     expect(screen.getByText('No applications yet. Onboard one to start watching it.')).toBeInTheDocument();

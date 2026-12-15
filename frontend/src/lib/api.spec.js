@@ -57,6 +57,30 @@ describe('createApi', () => {
     const r = await createApi({ fetchImpl: () => Promise.resolve({ ok: true, status: 204 }), storage: memory() }).createApplication(manifest);
     expect(r.app.id).toBe('billing');
   });
+  it('shows the reason the engine gives for refusing an app', async () => {
+    const api = createApi({ fetchImpl: () => json({ code: 'APPLICATION_EXISTS', message: 'Another app already uses the ID billing.' }, 409), storage: memory() });
+    await expect(api.createApplication(manifest)).rejects.toThrow('Another app already uses the ID billing.');
+  });
+  it('moves apps saved in the browser to the engine once it answers', async () => {
+    const storage = memory();
+    await createApi({ fetchImpl: () => json({}, 404), storage }).createApplication(manifest);
+    const stored = [];
+    const fetchImpl = vi.fn((url, init) => {
+      if (init?.method === 'POST') { stored.push(JSON.parse(init.body)); return json(stored[0], 201); }
+      return json(stored);
+    });
+    const r = await createApi({ fetchImpl, storage }).listApplications();
+    expect(stored).toEqual([manifest]);
+    expect(r.items).toMatchObject([{ id: 'billing', source: 'server' }]);
+    expect(JSON.parse(storage.getItem(REGISTRY_KEY))).toEqual([]);
+  });
+  it('keeps an app in the browser when the engine refuses it', async () => {
+    const storage = memory();
+    await createApi({ fetchImpl: () => json({}, 404), storage }).createApplication(manifest);
+    const api = createApi({ fetchImpl: (url, init) => init?.method === 'POST' ? json({ code: 'X', message: 'no' }, 400) : json([]), storage });
+    expect((await api.listApplications()).items).toMatchObject([{ id: 'billing', source: 'browser' }]);
+    expect(JSON.parse(storage.getItem(REGISTRY_KEY))).toHaveLength(1);
+  });
   it('replaces an app with the same ID in the browser registry', async () => {
     const storage = memory();
     const api = createApi({ fetchImpl: () => json({}, 404), storage });

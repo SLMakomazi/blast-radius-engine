@@ -6,6 +6,7 @@ export const STATUS = {
   affected: { label: 'Having problems', tone: 'affected', rank: 3, meaning: 'It is running, but errors or slow answers were seen because something it needs is failing.' },
   risk: { label: 'Could be affected', tone: 'risk', rank: 2, meaning: 'It relies on the failing part. No problems have been seen here yet.' },
   unknown: { label: 'Not enough data', tone: 'unknown', rank: 1, meaning: 'The engine cannot tell. Missing data is not the same as healthy.' },
+  unwatched: { label: 'Not checked', tone: 'unknown', rank: -1, meaning: 'It has no health check address, so the engine cannot check it directly.' },
   ok: { label: 'No problems reported', tone: 'ok', rank: 0, meaning: 'Nothing is wrong according to the latest checks.' },
 };
 
@@ -19,9 +20,18 @@ function impactStatus(impact) {
   return fromImpactState[impact.state] || 'unknown';
 }
 
-/** Status of every service of one app, using only that app's ACTIVE incidents. */
+const fromCheck = { UP: 'ok', DOWN: 'down', DEGRADED: 'affected' };
+
+/** What the engine's own checks say. Green needs a successful check; everything else is honest about not knowing. */
+function checkedStatus(app, service) {
+  const check = (app.checks || []).find(c => c.serviceId === service.id);
+  if (check) return fromCheck[check.state] || 'unknown';
+  return service.healthUrl ? 'unknown' : 'unwatched';
+}
+
+/** Status of every service of one app: its latest health checks, overlaid with that app's ACTIVE incidents. */
 export function serviceStatuses(app, incidents = []) {
-  const result = Object.fromEntries((app.services || []).map(s => [s.id, 'ok']));
+  const result = Object.fromEntries((app.services || []).map(s => [s.id, checkedStatus(app, s)]));
   for (const incident of incidents) {
     if (incident.status !== 'ACTIVE' || incident.applicationId !== app.id) continue;
     if (incident.environment && app.environment && incident.environment !== app.environment) continue;
@@ -36,21 +46,22 @@ export function serviceStatuses(app, incidents = []) {
 }
 
 export function worstStatus(statuses) {
-  return Object.values(statuses).reduce((worst, s) => STATUS[s].rank > STATUS[worst].rank ? s : worst, 'ok');
+  const all = Object.values(statuses);
+  return all.length ? all.reduce((worst, s) => STATUS[s].rank > STATUS[worst].rank ? s : worst) : 'unknown';
 }
 
-/** Share of services with no reported problem, 0–100, or null when nothing is watched. */
+/** Share of services known to be fine, 0–100. Services the engine cannot judge are left out; null when it can judge none. */
 export function healthScore(apps, incidents) {
   let total = 0, fine = 0;
   for (const app of apps) {
     const statuses = serviceStatuses(app, incidents);
-    for (const s of Object.values(statuses)) { total++; if (s === 'ok') fine++; }
+    for (const s of Object.values(statuses)) { if (s === 'unknown' || s === 'unwatched') continue; total++; if (s === 'ok') fine++; }
   }
   return total ? Math.round((fine / total) * 100) : null;
 }
 
 export function countByStatus(apps, incidents) {
-  const counts = { ok: 0, risk: 0, affected: 0, down: 0, unknown: 0 };
+  const counts = { ok: 0, risk: 0, affected: 0, down: 0, unknown: 0, unwatched: 0 };
   for (const app of apps) for (const s of Object.values(serviceStatuses(app, incidents))) counts[s]++;
   return counts;
 }
@@ -76,6 +87,19 @@ export function headline(apps, incidents) {
   if (!apps.length && !active.length) return {
     tone: 'unknown', title: 'No applications are being watched yet.',
     detail: 'Onboard your first application and the engine will start checking it.',
+  };
+  const counts = countByStatus(apps, incidents);
+  if (!active.length && counts.down) return {
+    tone: 'down', title: `${plural(counts.down, 'service')} ${counts.down === 1 ? 'is' : 'are'} not responding.`,
+    detail: 'The engine has just noticed and is working out what else is affected.',
+  };
+  if (!active.length && !counts.ok) return {
+    tone: 'unknown', title: 'No health results yet.',
+    detail: 'The engine has not had a successful answer from any service. Open an application to see why.',
+  };
+  if (!active.length && counts.unknown) return {
+    tone: 'unknown', title: 'No problems found, but some services could not be checked.',
+    detail: `${plural(counts.ok, 'service')} answered. ${plural(counts.unknown, 'service')} could not be checked. Open an application to see why.`,
   };
   if (!active.length) return {
     tone: 'ok', title: 'All clear. Nothing is broken right now.',

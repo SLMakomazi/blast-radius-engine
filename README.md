@@ -95,7 +95,7 @@ Every active incident retains a stable ID, initial detection time and deduplicat
 
 The default per-incident collection limits are **20,000 observations** and **7 days**. Once a limit is reached, previous observations remain intact, the limitation is recorded, and the latest direct recovery proof is saved separately. These limits do **not** implement total database retention or provide missed-telemetry backfill during an observability outage. Historical incidents and diagnosis records are preserved until an explicit archival/retention policy is approved; no background deletion is enabled.
 
-Monitoring identities, topology and probes are application-profile configuration, not hard-coded engine logic. Current scope is one monitored application/environment and one PostgreSQL/JDBC target per engine deployment; arbitrary automatic enterprise discovery and a multi-application registry are not implemented.
+Monitoring identities, topology and probes are application-profile configuration, not hard-coded engine logic. Logs, metrics, traces and the PostgreSQL/JDBC probe cover one configured application/environment per engine deployment. Any number of further applications can be onboarded through the dashboard and are monitored through their health addresses; automatic enterprise discovery is not implemented.
 
 Run backend verification with `mvn -f blast-radius-api/pom.xml clean verify`, frontend tests with `npm --prefix frontend test`, and the frontend build with `npm --prefix frontend run build`.
 
