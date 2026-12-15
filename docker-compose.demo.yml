@@ -1,0 +1,12 @@
+# Frontend-only demo with sample data. No database, API or .env needed.
+#   docker compose -f docker-compose.demo.yml up --build
+# Then open http://localhost:5173
+name: blast-radius-demo
+services:
+  frontend-demo:
+    build:
+      context: ./frontend
+      args:
+        VITE_DEMO_MODE: "true"
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
