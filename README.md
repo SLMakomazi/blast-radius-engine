@@ -13,6 +13,19 @@ Compose starts the API, React dashboard and PostgreSQL incident database. Set `P
 
 Logs, metrics, traces and direct availability probes feed sanitized telemetry and retained topology. Deterministic analysis identifies origins and impact, then persists incidents for the REST API and dashboard.
 
+## The dashboard
+
+The dashboard is written for people with no technical background:
+
+- **Overview**: one sentence says what is broken, a blast map shows the failing service in the centre with affected services on rings around it, a gauge scores system health, and charts show traffic, failed requests and response time in plain words. Telemetry charts are labelled sample data until a telemetry endpoint exists.
+- **Problems**: each incident with a severity gauge, a who-is-affected chart, the dependency map and every piece of evidence explained in plain language.
+- **Applications**: every onboarded app with live status per service, how its parts connect, and its onboarding file.
+- **Onboard an app**: a five-step wizard (about, services, connections, monitoring, review) that produces the onboarding file. See [docs/onboarding.md](docs/onboarding.md).
+
+![Overview](docs/screenshots/overview.png)
+
+Try it with sample data: `docker compose -f docker-compose.demo.yml up --build`, then open http://localhost:5173.
+
 ## How other systems connect
 
 A monitored application needs a stable application ID, environment and component IDs. Its topology and telemetry must use the same identities, or evidence cannot be reliably attached to a service.
@@ -88,7 +101,7 @@ The default per-incident collection limits are **20,000 observations** and **7 d
 
 Monitoring identities, topology and probes are application-profile configuration, not hard-coded engine logic. Current scope is one monitored application/environment and one PostgreSQL/JDBC target per engine deployment; arbitrary automatic enterprise discovery and a multi-application registry are not implemented.
 
-Run backend verification with `mvn -f blast-radius-api/pom.xml clean verify`, frontend tests with `node --test frontend/src/incident-visuals.test.js`, and the frontend build with `npm --prefix frontend run build`.
+Run backend verification with `mvn -f blast-radius-api/pom.xml clean verify`, frontend tests with `npm --prefix frontend test`, and the frontend build with `npm --prefix frontend run build`.
 
 ### Verified isolated CI results
 
