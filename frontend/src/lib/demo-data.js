@@ -29,8 +29,8 @@ export const DEMO_APPS = [
     id: 'warehouse', name: 'Warehouse System', environment: 'production', team: 'Logistics',
     description: 'Tracks stock in the Johannesburg warehouse.', platform: 'on-prem', region: 'JHB data centre', telemetry: { method: 'health-only' },
     services: [
-      { id: 'scanner-gateway', name: 'Barcode scanners', type: 'api', healthUrl: 'http://10.0.4.12:8080/health', dependsOn: ['stock-service'] },
-      { id: 'stock-service', name: 'Stock service', type: 'api', healthUrl: 'http://10.0.4.20:8080/health', dependsOn: ['stock-db'] },
+      { id: 'scanner-gateway', name: 'Barcode scanners', type: 'api', healthUrl: 'https://10.0.4.12:8443/health', dependsOn: ['stock-service'] },
+      { id: 'stock-service', name: 'Stock service', type: 'api', healthUrl: 'https://10.0.4.20:8443/health', dependsOn: ['stock-db'] },
       { id: 'stock-db', name: 'Stock database', type: 'database', healthUrl: '', dependsOn: [] },
     ],
   },
