@@ -28,7 +28,8 @@ export function OverviewPage({ apps, incidents, now = Date.now(), onOpenIncident
           {apps.length > 0 && !head.incidentId && <a className="btn btn-ghost" href={hrefFor('applications')}>View applications</a>}
         </div>
         <Explain title="How to read the blast map">
-          <p>The circle in the middle is the part that broke. Each ring further out is one more step away. Lines show who depends on it.</p>
+          <p>When nothing is broken, each circle is one of your applications. Select one to open it.</p>
+          <p>When something breaks, the map shows the services of that application instead. The circle in the middle is the part that broke. Each ring further out is one more step away. Lines show who depends on it.</p>
           <p><b className="t-down">Red</b> is not responding. <b className="t-affected">Orange</b> is having problems because of it. <b className="t-risk">Yellow</b> could be affected next. <b className="t-ok">Green</b> means no problems reported.</p>
         </Explain>
       </div>

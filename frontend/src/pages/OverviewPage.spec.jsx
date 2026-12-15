@@ -34,7 +34,7 @@ describe('OverviewPage during an outage', () => {
     const user = userEvent.setup();
     const onOpenIncident = vi.fn();
     render(<OverviewPage apps={[...apps].reverse()} incidents={[activeIncident()]} now={NOW} onOpenIncident={onOpenIncident} />);
-    const tiles = screen.getAllByRole('link').filter(a => a.className.includes('app-tile'));
+    const tiles = screen.getAllByRole('link').filter(a => a.matches('.app-tile'));
     expect(tiles[0]).toHaveTextContent('Online Store');
     expect(tiles[0]).toHaveTextContent('4 of 6 services need attention');
     const list = screen.getByRole('heading', { name: 'Open problems', level: 2, hidden: false }).closest('section');
@@ -62,7 +62,7 @@ describe('OverviewPage when calm or empty', () => {
     expect(screen.getByText('No applications yet. Onboard one to start watching it.')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Onboard an application' })[0]).toHaveAttribute('href', '#/onboard');
     expect(screen.getByRole('img', { name: /System health: No data yet: 0 out of 100\. Onboard an application/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Blast map. No services are being watched yet.' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Blast map. No applications are being watched yet.' })).toBeInTheDocument();
   });
 });
 

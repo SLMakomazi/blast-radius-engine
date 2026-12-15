@@ -135,6 +135,10 @@ main { min-width: 0; outline: none; }
 .ripple .wave { fill: none; stroke: var(--down); stroke-width: 2.5; opacity: 0; transform-origin: 260px 260px; animation: blast 3.3s ease-out infinite; }
 @keyframes blast { 0% { transform: scale(1); opacity: .65; } 100% { transform: scale(5.6); opacity: 0; } }
 .ripple .spoke { stroke: var(--tone); stroke-width: 2; opacity: .45; stroke-dasharray: 2 5; }
+.ripple .node { cursor: pointer; }
+.ripple .node:hover text, .ripple .node:focus-visible text { text-decoration: underline; }
+.ripple .node:focus-visible { outline: none; }
+.ripple .node:focus-visible circle { stroke: var(--ink); }
 .ripple .node circle { fill: var(--tone); stroke: #fff; stroke-width: 3; }
 .ripple .node.is-centre circle { stroke-width: 6; filter: drop-shadow(0 6px 14px rgba(211,63,73,.35)); }
 .ripple .node text { font-family: var(--body); font-size: 15px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
