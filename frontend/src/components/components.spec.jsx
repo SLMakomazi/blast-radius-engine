@@ -4,7 +4,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { Gauge, arcPath } from './charts/Gauge.jsx';
 import { Donut, donutArcs } from './charts/Donut.jsx';
 import { AreaChart, Sparkline, scalePoints, linePath } from './charts/AreaChart.jsx';
-import { StatusBadge, Explain, SampleTag } from './StatusBadge.jsx';
+import { StatusBadge, Explain } from './StatusBadge.jsx';
 import { RippleMap, rippleLayout, rippleModel } from './RippleMap.jsx';
 import { apps, incidents } from '../test/fixtures.js';
 
@@ -75,7 +75,7 @@ describe('AreaChart and Sparkline', () => {
   });
 });
 
-describe('StatusBadge, Explain, SampleTag', () => {
+describe('StatusBadge and Explain', () => {
   it('shows a label and explains it on hover', () => {
     render(<StatusBadge status="down" />);
     const badge = screen.getByText('Not responding');
@@ -90,10 +90,6 @@ describe('StatusBadge, Explain, SampleTag', () => {
     render(<Explain title="Why?"><p>Because.</p></Explain>);
     fireEvent.click(screen.getByText('Why?'));
     expect(screen.getByText('Because.')).toBeVisible();
-  });
-  it('SampleTag marks placeholder data', () => {
-    render(<SampleTag />);
-    expect(screen.getByText('Sample data')).toHaveAttribute('title', expect.stringMatching(/placeholders/));
   });
 });
 

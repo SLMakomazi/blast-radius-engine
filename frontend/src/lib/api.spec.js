@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createApi, fromManifest, ApiError, REGISTRY_KEY } from './api.js';
-import { DEMO_APPS } from './demo-data.js';
 import { toManifest, withName, emptyDraft } from './onboarding.js';
 
 const manifest = toManifest({ ...withName(emptyDraft(), 'Billing'), platform: 'gcp', services: [{ id: 'api', name: 'API', type: 'api', healthUrl: 'https://b.io/h', dependsOn: [] }] });
@@ -17,7 +16,7 @@ describe('fromManifest', () => {
   });
 });
 
-describe('live mode', () => {
+describe('createApi', () => {
   it('lists applications from the registry endpoint', async () => {
     const fetchImpl = vi.fn(() => json([manifest]));
     const api = createApi({ baseUrl: 'http://e', fetchImpl, storage: memory() });
@@ -58,6 +57,30 @@ describe('live mode', () => {
     const r = await createApi({ fetchImpl: () => Promise.resolve({ ok: true, status: 204 }), storage: memory() }).createApplication(manifest);
     expect(r.app.id).toBe('billing');
   });
+  it('shows the reason the engine gives for refusing an app', async () => {
+    const api = createApi({ fetchImpl: () => json({ code: 'APPLICATION_EXISTS', message: 'Another app already uses the ID billing.' }, 409), storage: memory() });
+    await expect(api.createApplication(manifest)).rejects.toThrow('Another app already uses the ID billing.');
+  });
+  it('moves apps saved in the browser to the engine once it answers', async () => {
+    const storage = memory();
+    await createApi({ fetchImpl: () => json({}, 404), storage }).createApplication(manifest);
+    const stored = [];
+    const fetchImpl = vi.fn((url, init) => {
+      if (init?.method === 'POST') { stored.push(JSON.parse(init.body)); return json(stored[0], 201); }
+      return json(stored);
+    });
+    const r = await createApi({ fetchImpl, storage }).listApplications();
+    expect(stored).toEqual([manifest]);
+    expect(r.items).toMatchObject([{ id: 'billing', source: 'server' }]);
+    expect(JSON.parse(storage.getItem(REGISTRY_KEY))).toEqual([]);
+  });
+  it('keeps an app in the browser when the engine refuses it', async () => {
+    const storage = memory();
+    await createApi({ fetchImpl: () => json({}, 404), storage }).createApplication(manifest);
+    const api = createApi({ fetchImpl: (url, init) => init?.method === 'POST' ? json({ code: 'X', message: 'no' }, 400) : json([]), storage });
+    expect((await api.listApplications()).items).toMatchObject([{ id: 'billing', source: 'browser' }]);
+    expect(JSON.parse(storage.getItem(REGISTRY_KEY))).toHaveLength(1);
+  });
   it('replaces an app with the same ID in the browser registry', async () => {
     const storage = memory();
     const api = createApi({ fetchImpl: () => json({}, 404), storage });
@@ -90,29 +113,5 @@ describe('live mode', () => {
       ['/api/v1/blast-radius/incidents/i1', undefined], ['/api/v1/blast-radius/incidents/i1/diagnoses', undefined],
       ['/api/v1/blast-radius/incidents/i1/diagnosis', 'POST'],
     ]);
-    expect(api.mode).toBe('live');
-  });
-});
-
-describe('demo mode', () => {
-  const api = createApi({ demo: true, storage: memory(), fetchImpl: () => { throw new Error('no network in demo'); }, now: () => Date.parse('2026-12-15T10:00:00Z') });
-  it('serves sample apps plus apps onboarded in the browser', async () => {
-    await api.createApplication(manifest);
-    const r = await api.listApplications();
-    expect(r.source).toBe('demo');
-    expect(r.items.map(a => a.id)).toEqual([...DEMO_APPS.map(a => a.id), 'billing']);
-  });
-  it('serves sample incidents filtered by status', async () => {
-    expect((await api.listIncidents('ACTIVE')).map(i => i.status)).toEqual(['ACTIVE']);
-    expect(await api.listIncidents()).toHaveLength(2);
-    const [active] = await api.listIncidents('ACTIVE');
-    expect((await api.getIncident(active.id)).id).toBe(active.id);
-    await expect(api.getIncident('missing')).rejects.toThrow(/not found/);
-  });
-  it('returns a sample diagnosis and refuses to delete sample apps', async () => {
-    expect(await api.listDiagnoses('x')).toEqual([]);
-    expect((await api.runDiagnosis('x')).diagnosisId).toBe('demo-x');
-    await expect(api.removeApplication('online-store')).rejects.toThrow(/cannot be removed/);
-    expect(api.mode).toBe('demo');
   });
 });

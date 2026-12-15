@@ -24,11 +24,10 @@ describe('OverviewPage during an outage', () => {
     expect(screen.getByText('Oldest started 14 minutes ago')).toBeInTheDocument();
   });
 
-  it('reads telemetry out in words and labels it as sample data', () => {
+  it('never shows invented measurements', () => {
     render(<OverviewPage apps={apps} incidents={[activeIncident()]} now={NOW} onOpenIncident={vi.fn()} />);
-    expect(screen.getByText('Sample data until live telemetry is connected')).toBeInTheDocument();
-    expect(screen.getByText('Many requests are failing')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Percentage of failed requests over 30 minutes' })).toBeInTheDocument();
+    expect(screen.queryByText(/requests|\/ min|\d ms|sample/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /trend|over 30 minutes/i })).not.toBeInTheDocument();
   });
 
   it('lists applications worst first and the open problems', async () => {
@@ -52,27 +51,32 @@ describe('OverviewPage when calm or empty', () => {
     expect(screen.getByText('Nothing is broken right now')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'See what happened' })).not.toBeInTheDocument();
   });
+  it('does not claim all clear before the first health check', () => {
+    render(<OverviewPage apps={apps.map(a => ({ ...a, checks: [] }))} incidents={[]} now={NOW} onOpenIncident={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'No health results yet.' })).toBeInTheDocument();
+    expect(screen.queryByText(/all clear|services fine/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /System health: No data yet/ })).toBeInTheDocument();
+  });
   it('invites the first onboarding when nothing is watched', () => {
     render(<OverviewPage apps={[]} incidents={[]} now={NOW} onOpenIncident={vi.fn()} />);
     expect(screen.getByText('No applications yet. Onboard one to start watching it.')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Onboard an application' })[0]).toHaveAttribute('href', '#/onboard');
     expect(screen.getByRole('img', { name: /System health: No data yet: 0 out of 100\. Onboard an application/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Blast map. No services are being watched yet.' })).toBeInTheDocument();
-    expect(screen.queryByText(/Sample data/)).not.toBeInTheDocument();
   });
 });
 
 describe('AppTile', () => {
   it('links to the app and summarises its health', () => {
     const portal = apps.find(a => a.id === 'customer-portal');
-    render(<AppTile app={portal} statuses={serviceStatuses(portal, [])} now={NOW} />);
+    render(<AppTile app={portal} statuses={serviceStatuses(portal, [])} />);
     const tile = screen.getByRole('link');
     expect(tile).toHaveAttribute('href', '#/applications/customer-portal');
     expect(tile).toHaveTextContent('Azure · production');
     expect(tile).toHaveTextContent('All 4 services fine');
   });
   it('handles unknown platforms', () => {
-    render(<AppTile app={{ ...apps[0], platform: 'mars' }} statuses={{}} now={NOW} />);
+    render(<AppTile app={{ ...apps[0], platform: 'mars' }} statuses={{}} />);
     expect(screen.getByRole('link')).toHaveTextContent('Other · production');
   });
 });

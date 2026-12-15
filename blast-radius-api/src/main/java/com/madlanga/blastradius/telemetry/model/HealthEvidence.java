@@ -19,6 +19,10 @@ import java.util.Objects;
  */
 public final class HealthEvidence {
 
+    /** Direct availability checks: these alone decide whether a service is up or down. */
+    public static final String DATABASE_AVAILABILITY = "database/availability";
+    public static final String SERVICE_AVAILABILITY = "service/availability";
+
     private final String id;
     private final Instant timestamp;
     /** Logical component/service name. */

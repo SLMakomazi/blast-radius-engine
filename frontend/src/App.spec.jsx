@@ -30,9 +30,11 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('marks demo mode clearly', async () => {
-    renderApp(createApi({ demo: true, now: () => NOW }));
-    expect(await screen.findByText(/You're looking at sample data/)).toBeInTheDocument();
+  it('asks the engine once per poll when it runs with the real clock, as it does in production', async () => {
+    const listApplications = vi.fn(() => new Promise(resolve => setTimeout(() => resolve({ items: [], source: 'server' }), 2)));
+    render(<App api={fakeApi({ listApplications })} pollMs={60000} />);
+    await act(() => new Promise(resolve => setTimeout(resolve, 150)));
+    expect(listApplications).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the last data and says so when the engine stops answering', async () => {
@@ -43,7 +45,7 @@ describe('App shell', () => {
 
   it('onboards an app end to end and shows it in the list', async () => {
     const user = userEvent.setup();
-    const api = createApi({ demo: false, fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({}) }) });
+    const api = createApi({ fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({}) }) });
     renderApp(api);
     await go('#/onboard');
     await user.type(await screen.findByLabelText('Application name'), 'Billing');

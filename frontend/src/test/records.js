@@ -1,8 +1,8 @@
-// Sample system used by demo mode and as a visual placeholder. Shapes match the real API.
+// Made-up records for the test suite only. Shapes match the real API. Never import this from app code.
 
 const minutesAgo = (now, m) => new Date(now - m * 60000).toISOString();
 
-export const DEMO_APPS = [
+const apps = [
   {
     id: 'online-store', name: 'Online Store', environment: 'production', team: 'Commerce',
     description: 'The shop customers buy from.', platform: 'aws', region: 'af-south-1', telemetry: { method: 'opentelemetry' },
@@ -36,11 +36,17 @@ export const DEMO_APPS = [
   },
 ];
 
+/** Every service has just answered its health check, so any problem shown comes from an incident. */
+export const testApps = apps.map(app => ({
+  ...app,
+  checks: app.services.map(s => ({ serviceId: s.id, state: 'UP', checkedAt: '2026-12-15T10:00:00Z', latencyMs: 20, httpStatus: 200, message: 'It is answering.' })),
+}));
+
 function signal(now, m, component, family, text, kind = 'SYMPTOM') {
-  return { timestamp: minutesAgo(now, m), component, family, signal: text, evidenceId: `${family.toLowerCase()}-${component}-${m}`, kind, provider: 'demo' };
+  return { timestamp: minutesAgo(now, m), component, family, signal: text, evidenceId: `${family.toLowerCase()}-${component}-${m}`, kind, provider: 'test' };
 }
 
-export function demoIncidents(now = Date.now()) {
+export function testIncidents(now = Date.now()) {
   const dbDown = [
     signal(now, 14, 'payments-db', 'HEALTH', 'availability health DOWN', 'AVAILABILITY_UNAVAILABLE'),
     signal(now, 9, 'payments-db', 'HEALTH', 'availability health DOWN', 'AVAILABILITY_UNAVAILABLE'),
@@ -100,13 +106,3 @@ export function demoIncidents(now = Date.now()) {
   };
   return [active, resolved];
 }
-
-export const DEMO_DIAGNOSIS = {
-  diagnosisId: 'demo-diagnosis', provider: 'sample', model: 'demo', evidenceVersion: 1,
-  summary: 'The payments database stopped answering health checks. Payments and Checkout started failing right after, so customers cannot pay.',
-  probableCause: 'The database is unavailable. The evidence does not show why: it may have stopped, run out of resources, or become unreachable on the network.',
-  immediateActions: ['Check whether the payments database is running and reachable.', 'Tell the store team that checkout is failing.'],
-  mediumTermActions: ['Add a standby database that takes over automatically.'],
-  strategicActions: ['Let Checkout queue orders when Payments is down instead of failing.'],
-  limitations: ['This is sample data shown in demo mode.'],
-};

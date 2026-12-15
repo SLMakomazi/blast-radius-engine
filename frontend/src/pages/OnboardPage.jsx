@@ -251,12 +251,12 @@ function SuccessView({ draft, result, onAnother }) {
     <div className="card success-card">
       <div className="success-mark" aria-hidden="true"><Check size={40} /></div>
       <h1>{draft.name} is onboarded</h1>
-      <p>The engine now knows about {draft.services.length} {draft.services.length === 1 ? 'service' : 'services'}. Once data arrives, they show up on the dashboard.</p>
-      {result.savedTo === 'browser' && <p className="callout warn">This app is saved in this browser only, because the engine's application registry isn't available yet. Download the onboarding file so you don't lose it.</p>}
+      <p>The engine now knows about {draft.services.length} {draft.services.length === 1 ? 'service' : 'services'}. The first health checks arrive within a few seconds.</p>
+      {result.savedTo === 'browser' && <p className="callout warn">This app is saved in this browser only, because the engine can't be reached. It moves to the engine when it answers again. Download the onboarding file so you don't lose it.</p>}
       <h2>What happens next</h2>
       <ol className="next-steps">
-        <li>Each service team adds the monitoring settings from the Monitoring step.</li>
         <li>The engine checks every health address every few seconds.</li>
+        <li>Services without an address show as not checked, but stay on the map.</li>
         <li>If something stops responding, you see it on the blast map straight away.</li>
       </ol>
       <CopyBlock text={manifestYaml(draft)} label="Copy file" downloadName={`${draft.id}-${draft.environment}.yaml`} />

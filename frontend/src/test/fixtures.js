@@ -1,7 +1,7 @@
-import { DEMO_APPS, demoIncidents } from '../lib/demo-data.js';
+import { testApps, testIncidents } from './records.js';
 export const NOW = Date.parse('2026-12-15T10:00:00Z');
-export const apps = DEMO_APPS;
-export const incidents = () => demoIncidents(NOW);
+export const apps = testApps;
+export const incidents = () => testIncidents(NOW);
 export const activeIncident = () => incidents().find(i => i.status === 'ACTIVE');
 export const resolvedIncident = () => incidents().find(i => i.status === 'RESOLVED');
 
@@ -9,7 +9,6 @@ export const resolvedIncident = () => incidents().find(i => i.status === 'RESOLV
 export function fakeApi(overrides = {}) {
   const all = incidents();
   return {
-    mode: 'live',
     listApplications: async () => ({ items: apps, source: 'server' }),
     createApplication: async m => ({ app: { id: m.metadata.id }, savedTo: 'server' }),
     removeApplication: async () => {},

@@ -5,8 +5,7 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 ARG VITE_API_BASE_URL=
-ARG VITE_DEMO_MODE=false
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL VITE_DEMO_MODE=$VITE_DEMO_MODE
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npm test && npm run build
 
 # Serve the assets and forward API requests.

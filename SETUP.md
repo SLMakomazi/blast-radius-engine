@@ -1,15 +1,5 @@
 # Setup
 
-## Try the dashboard in one command (sample data)
-
-No database, API or `.env` needed:
-
-```bash
-docker compose -f docker-compose.demo.yml up --build
-```
-
-Open http://localhost:5173. A banner marks everything as sample data. Applications you onboard in the demo are kept in your browser. Stop it with `docker compose -f docker-compose.demo.yml down`.
-
 ## Run the full stack
 
 Copy `.env.example` to `.env` and fill in the required database, volume and monitoring settings. Keep `.env` private.
@@ -43,12 +33,11 @@ docker compose down
 
 ```bash
 npm --prefix frontend ci
-npm --prefix frontend run dev:demo     # sample data, http://localhost:5173
 npm --prefix frontend run dev          # forwards /api to a local engine on :8080 (override with API_PROXY_TARGET)
 npm --prefix frontend test             # every frontend test (Vitest + Testing Library, plus the original node tests)
 npm --prefix frontend run test:coverage
 ```
 
-The frontend Docker build runs the full test suite before building, so a failing test stops the image. Set `VITE_DEMO_MODE=true` in `.env` to build the Compose frontend with sample data.
+The frontend Docker build runs the full test suite before building, so a failing test stops the image.
 
-See [docs/onboarding.md](docs/onboarding.md) for the onboarding file format and the registry API the dashboard expects.
+See [docs/onboarding.md](docs/onboarding.md) for the onboarding file format how health addresses are checked, and the registry API.

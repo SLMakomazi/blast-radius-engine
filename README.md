@@ -17,14 +17,10 @@ Logs, metrics, traces and direct availability probes feed sanitized telemetry an
 
 The dashboard is written for people with no technical background:
 
-- **Overview**: one sentence says what is broken, a blast map shows the failing service in the centre with affected services on rings around it, a gauge scores system health, and charts show traffic, failed requests and response time in plain words. Telemetry charts are labelled sample data until a telemetry endpoint exists.
+- **Overview**: one sentence says what is broken, a blast map shows the failing service in the centre with affected services on rings around it, and a gauge scores system health. Traffic, error and response-time charts will return when the engine has a telemetry endpoint; until then the dashboard shows no such numbers.
 - **Problems**: each incident with a severity gauge, a who-is-affected chart, the dependency map and every piece of evidence explained in plain language.
 - **Applications**: every onboarded app with live status per service, how its parts connect, and its onboarding file.
 - **Onboard an app**: a five-step wizard (about, services, connections, monitoring, review) that produces the onboarding file. See [docs/onboarding.md](docs/onboarding.md).
-
-![Overview](docs/screenshots/overview.png)
-
-Try it with sample data: `docker compose -f docker-compose.demo.yml up --build`, then open http://localhost:5173.
 
 ## How other systems connect
 
@@ -99,7 +95,7 @@ Every active incident retains a stable ID, initial detection time and deduplicat
 
 The default per-incident collection limits are **20,000 observations** and **7 days**. Once a limit is reached, previous observations remain intact, the limitation is recorded, and the latest direct recovery proof is saved separately. These limits do **not** implement total database retention or provide missed-telemetry backfill during an observability outage. Historical incidents and diagnosis records are preserved until an explicit archival/retention policy is approved; no background deletion is enabled.
 
-Monitoring identities, topology and probes are application-profile configuration, not hard-coded engine logic. Current scope is one monitored application/environment and one PostgreSQL/JDBC target per engine deployment; arbitrary automatic enterprise discovery and a multi-application registry are not implemented.
+Monitoring identities, topology and probes are application-profile configuration, not hard-coded engine logic. Logs, metrics, traces and the PostgreSQL/JDBC probe cover one configured application/environment per engine deployment. Any number of further applications can be onboarded through the dashboard and are monitored through their health addresses; automatic enterprise discovery is not implemented.
 
 Run backend verification with `mvn -f blast-radius-api/pom.xml clean verify`, frontend tests with `npm --prefix frontend test`, and the frontend build with `npm --prefix frontend run build`.
 

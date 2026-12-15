@@ -38,9 +38,13 @@ describe('ApplicationsPage detail', () => {
     expect(screen.getByText(/# Onboarding file for Online Store/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Dependency preview: Storefront website needs Checkout/ })).toBeInTheDocument();
   });
-  it('does not offer removal for sample apps', () => {
-    render(<ApplicationsPage apps={apps.map(a => ({ ...a, source: 'demo' }))} incidents={[]} selectedId="warehouse" />);
-    expect(screen.queryByRole('button', { name: /Stop watching/ })).not.toBeInTheDocument();
+  it('says why a service could not be checked, and which are not checked at all', () => {
+    const app = { ...apps[2], checks: [{ serviceId: 'scanner-gateway', state: 'UNKNOWN', checkedAt: '2026-12-15T10:00:00Z', message: 'The address asks for a login, so the engine cannot check it.' }] };
+    render(<ApplicationsPage apps={[app]} incidents={[]} selectedId="warehouse" />);
+    const row = screen.getByRole('rowheader', { name: /Barcode scanners/ }).closest('tr');
+    expect(within(row).getByText('Not enough data')).toBeInTheDocument();
+    expect(within(row).getByText(/asks for a login/)).toBeInTheDocument();
+    expect(within(screen.getByRole('rowheader', { name: /Stock database/ }).closest('tr')).getByText('Not checked')).toBeInTheDocument();
   });
   it('asks before removing an app', async () => {
     const user = userEvent.setup();

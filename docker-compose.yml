@@ -36,7 +36,6 @@ services:
       context: ./frontend
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
-        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-false}
     restart: unless-stopped
     ports:
       - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-5173}:80"

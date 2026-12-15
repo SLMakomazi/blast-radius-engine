@@ -9,8 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run && node --test src/incident-visuals.test.js",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "dev:demo": "VITE_DEMO_MODE=true vite --host 0.0.0.0"
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "5.3.1",
