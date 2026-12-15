@@ -101,12 +101,13 @@ describe('RippleMap', () => {
       ['Payments database', 'down', 0], ['Payments', 'affected', 1], ['Checkout', 'affected', 2], ['Storefront website', 'risk', 3],
     ]);
   });
-  it('shows every service calmly when nothing is broken', () => {
+  it('shows one node per application, not its services, when nothing is broken', () => {
     const m = rippleModel(apps, []);
     expect(m.mode).toBe('calm');
-    expect(m.nodes).toHaveLength(13);
-    expect(new Set(m.nodes.map(n => n.ring))).toEqual(new Set([1, 2]));
-    expect(rippleModel(apps.slice(0, 1), []).nodes.every(n => n.ring === 2)).toBe(true);
+    expect(m.nodes).toHaveLength(3);
+    expect(m.nodes[0]).toMatchObject({ name: 'Online Store', status: 'ok', href: '#/applications/online-store' });
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...apps[0], id: `a${i}` }));
+    expect(new Set(rippleModel(many, []).nodes.map(n => n.ring))).toEqual(new Set([1, 2]));
   });
   it('adds the origin when the snapshot lacks an origin impact', () => {
     const i = incidents()[0]; i.analysis.impacts = i.analysis.impacts.slice(1);
@@ -121,13 +122,23 @@ describe('RippleMap', () => {
   it('renders an accessible summary and the call to action', () => {
     let opened = null;
     render(<RippleMap apps={apps} incidents={incidents()} onOpenIncident={id => { opened = id; }} />);
-    expect(screen.getByRole('img', { name: /Payments database is not responding\. Payments: Having problems/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Payments database is not responding\. Payments: Having problems/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Checkout: Having problems' })).toHaveAttribute('href', `#/incidents/${incidents()[0].id}`);
     fireEvent.click(screen.getByRole('button', { name: 'See what happened' }));
     expect(opened).toBe(incidents()[0].id);
   });
+  it('does not say all clear when an application is failing or unchecked', () => {
+    const withState = state => [{ ...apps[2], checks: apps[2].checks.map(c => ({ ...c, state })) }];
+    const { rerender } = render(<RippleMap apps={withState('DOWN')} incidents={[]} />);
+    expect(screen.getByText('Problem')).toBeInTheDocument();
+    rerender(<RippleMap apps={withState('UNKNOWN')} incidents={[]} />);
+    expect(screen.getByText('Not all')).toBeInTheDocument();
+  });
   it('renders the calm state', () => {
     const { container } = render(<RippleMap apps={apps} incidents={[]} />);
-    expect(screen.getByRole('img', { name: 'Blast map. 13 services, none reporting problems.' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Blast map. 3 applications, no problems reported.' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getByRole('link', { name: 'Warehouse System: No problems reported' })).toHaveAttribute('href', '#/applications/warehouse');
     expect(within(container).getByText('clear')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
